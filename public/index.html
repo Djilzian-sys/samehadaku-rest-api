@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101218">
+    <meta name="description" content="Jelajahi katalog anime pilihan dan rilisan terbaru.">
+    <title>AnimeList — Jelajahi Anime</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="AnimeList, beranda">
+        <span class="brand-mark" aria-hidden="true">A</span>
+        <span>anime<span class="brand-light">list</span></span>
+      </a>
+      <nav class="main-nav" aria-label="Navigasi utama">
+        <a href="#katalog">Katalog anime</a>
+      </nav>
+      <a class="api-link" href="/api/catalog" target="_blank" rel="noreferrer">Lihat data <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-dot"></span> KATALOG ANIME</p>
+          <h1>Cari cerita yang ingin kamu <span>ikuti.</span></h1>
+          <p class="hero-description">Jelajahi koleksi anime dari data katalog lokal.</p>
+          <form class="search-form" id="search-form" role="search">
+            <label class="sr-only" for="search-input">Cari judul anime</label>
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input id="search-input" type="search" placeholder="Cari judul anime..." autocomplete="off">
+            <button type="submit">Cari</button>
+          </form>
+          <p class="search-hint">Cari berdasarkan judul, studio, atau genre.</p>
+        </div>
+        <div class="hero-art" id="hero-art" aria-hidden="true">
+          <div class="hero-glow"></div>
+          <img id="hero-image" alt="">
+          <div class="hero-placeholder"><span>A</span></div>
+          <div class="hero-caption">
+            <span class="hero-caption-label">SOROTAN</span>
+            <strong id="hero-title">Memuat katalog...</strong>
+          </div>
+        </div>
+      </section>
+
+      <div class="status-message" id="status-message" role="status" aria-live="polite">Mengambil data anime...</div>
+
+      <section class="content-section" id="katalog">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">DATA.JSON</p>
+            <h2>Katalog anime</h2>
+          </div>
+          <span class="item-count" id="item-count">0 judul</span>
+        </div>
+        <div class="card-grid" id="anime-grid"></div>
+      </section>
+    </main>
+
+    <dialog class="detail-dialog" id="detail-dialog" aria-labelledby="detail-title">
+      <button class="dialog-close" id="detail-close" type="button" aria-label="Tutup detail">×</button>
+      <div class="detail-layout">
+        <div class="detail-poster">
+          <img id="detail-image" alt="">
+          <span class="detail-poster-fallback" aria-hidden="true">A</span>
+        </div>
+        <div class="detail-content">
+          <p class="eyebrow" id="detail-kind"></p>
+          <h2 id="detail-title"></h2>
+          <p class="detail-subtitle" id="detail-subtitle"></p>
+          <dl class="detail-meta" id="detail-meta"></dl>
+          <p class="detail-synopsis" id="detail-synopsis"></p>
+          <div class="genre-list" id="detail-genres"></div>
+        </div>
+      </div>
+    </dialog>
+
+    <footer class="site-footer">
+      <span>AnimeList</span>
+      <span>Data katalog dibaca dari data.json.</span>
+    </footer>
+  </body>
+</html>

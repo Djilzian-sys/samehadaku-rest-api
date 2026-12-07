@@ -17,13 +17,15 @@ npm start
 ```bash
 npm run nodemon
 ```
-RUN IN [LOCALHOST:3000](http://localhost:3000/)
+Open the responsive web interface at [http://localhost:3000/](http://localhost:3000/).
+The catalog is loaded from `data.json` through [http://localhost:3000/api/catalog](http://localhost:3000/api/catalog).
+Select a catalog card to open its details without leaving the local website.
 
 ## ENDPOINT
 
 | Url        | Params           | Type | Description |
 | ------------- |:-------------:| :-----:|  :-----|
-| /      | - | - | homepage  
+| /api/catalog | - | - | anime catalog loaded from `data.json`  
 | /page/{page}    | page     |  number | homepage-pagination |
 | /blog   | -     |  - | blog |
 | /blog/{page}   | page     |  number | blog-pagination |

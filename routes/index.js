@@ -1,9 +1,14 @@
 const express = require('express')
 const MainController = require('../controllers/MainController')
+const animeCatalog = require('../data.json')
 
 const router = express.Router()
 
+router.get('/api/catalog', (req, res) => {
+  res.json(animeCatalog)
+})
 router.get('/', MainController.home)
+router.get('/api/home', MainController.home)
 router.get('/page/:page', MainController.home)
 router.get('/blog/', MainController.blog)
 router.get('/blog/read/:id', MainController.readblog)

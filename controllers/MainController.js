@@ -3,39 +3,40 @@ const scraperjs = require('scraperjs')
 class MainController {
   home({ params: { page } }, req) {
     page = typeof page === 'undefined' ? '' : page === '1' ? '' : `page/${page.toString()}/`
-    scraperjs.StaticScraper.create(`https://samehadaku.vip/${page}`).scrape(
+    scraperjs.StaticScraper.create(`https://samehadaku.li/${page}`).scrape(
       async ($) => {
         const obj = {}
-        obj.season = $('.animposx')
+        obj.season = $('.slidtop .slide-item, .listupd .bsx')
           .map(function () {
+            const link = $(this).find('a').attr('href') || ''
+            const img = $(this).find('img').attr('data-src')
+              || $(this).find('img').attr('src')
+              || ''
+            const fullTitle = $(this).find('.tt h2').text().trim()
+            const title = $(this).find('.tt').clone().children().remove().end().text().trim()
+
             return {
-              title: $(this).find('.data .title').text().replace(' ', ''),
-              status: $(this).find('.data .type').text(),
-              link: $(this).find('a').attr('href'),
-              linkId: $(this)
-                .find('a')
-                .attr('href')
-                .replace('https://samehadaku.vip/anime/', '')
-                .replace('/', ''),
-              image: $(this)
-                .find('a .content-thumb img')
-                .attr('src')
-                .replace('quality=80', 'quality=100'),
-              rating: $(this).find('a .content-thumb .score').text().trim(),
+              title: title || fullTitle,
+              status: $(this).find('.typez').text().trim() || $(this).find('.epx').text().trim(),
+              link,
+              linkId: link.replace(/^https?:\/\/[^/]+\//, '').replace(/\/$/, ''),
+              image: img.replace('quality=80', 'quality=100'),
+              rating: $(this).find('.numscore').text().trim(),
             }
           })
           .get()
-          .slice(0, 5)
+          .slice(0, 528)
 
         await Promise.all(
           obj.season.map(async (e) => {
+            if (!e.link) return true
             await scraperjs.StaticScraper.create(e.link).scrape(($) => {
               e.sinopsis = $('.desc .entry-content-single p')
                 .map(function () {
                   return $(this).text()
                 })
                 .get()[0]
-              e.genre = $('.genre-info a')
+              e.genre = $('.genre-info a .genxed a')
                 .map(function () {
                   return $(this).text()
                 })
@@ -46,21 +47,25 @@ class MainController {
           }),
         )
 
-        obj.latest = $('.post-show ul li')
+        obj.latest = $('.latesthome').next('.listupd').find('.bsx')
           .map(function () {
+            const link = $(this).find('a').attr('href') || ''
+            const img = $(this).find('img').attr('data-src')
+              || $(this).find('img').attr('src')
+              || ''
+            const fullTitle = $(this).find('.tt h2').text().trim()
+            const title = $(this).find('.tt').clone().children().remove().end().text().trim()
+
             return {
-              title: $(this).find('.dtla .entry-title a').text(),
-              episode: $(this).find('.dtla span:first-of-type author').text(),
-              postedBy: $(this).find('.dtla span:nth-of-type(2) author').text(),
-              release_time: $(this)
-                .find('.dtla span:last-of-type')
-                .text()
-                .replace(' Released on: ', ''),
-              link: $(this).find('.dtla .entry-title a').attr('href'),
-              image: $(this)
-                .find('.thumb a img')
-                .attr('src')
-                .replace('quality=80', 'quality=100'),
+              title: title || fullTitle,
+              episode: $(this).find('.epx').text().trim(),
+              postedBy: '',
+              release_time: '',
+              link,
+              linkId: link.replace(/^https?:\/\/[^/]+\//, '').replace(/\/$/, ''),
+              full_title: fullTitle,
+              type: $(this).find('.typez').text().trim(),
+              image: img.replace('quality=80', 'quality=100'),
             }
           })
           .get()
@@ -77,7 +82,7 @@ class MainController {
         ? ''
         : `page/${page.toString()}/`
     scraperjs.StaticScraper.create(
-      `https://samehadaku.vip/blog/${page}`,
+      `https://samehadaku.li/blog/${page}`,
     ).scrape(($) => {
       const blog = {}
       blog.blog = $('.box-blog')
@@ -85,12 +90,12 @@ class MainController {
           return {
             title: $(this).find('h2 a').text(),
             sub: $(this).find('.exp p').text(),
-            date: $(this).find('.auth i').text(),
+            date: $(this).find('.auth .time .date').text(),
             link: $(this).find('.img a').attr('href'),
             linkId: $(this)
               .find('.img a')
               .attr('href')
-              .replace('https://samehadaku.vip/blog/', '')
+              .replace('https://samehadaku.li/blog/', '')
               .replace('/', '')
               .trim(),
             image: $(this).find('.img a img').attr('src'),
@@ -103,11 +108,11 @@ class MainController {
   }
 
   readblog({ params: { id } }, req) {
-    const page = `https://samehadaku.vip/blog/${id}`
+    const page = `https://samehadaku.li/blog/${id}`
 
     scraperjs.StaticScraper.create(page).scrape(($) => {
       const data = {}
-      data.title = $('.sttle h1.entry-title')
+      data.title = $('.sttle h1.entry-title .releases h1')
         .map(function () {
           return $(this).text()
         })
@@ -156,32 +161,32 @@ class MainController {
   }
 
   tag({ params: { tag } }, req) {
-    const page = `https://samehadaku.vip/tag/${tag}`
+    const page = `https://samehadaku.li/tag/${tag}`
 
     scraperjs.StaticScraper.create(page).scrape(($) => {
       const data = {}
       data.tag = $('h1.page-title').map(function () {
         return $(this).text().replace('Tag: ', '')
       })[0]
-      data.results = $('.site-main .animpost')
+      data.results = $('.listupd .bsx')
         .map(function () {
           return {
-            title: $(this).find('.animepost .stooltip .title h4').text(),
+            title: $(this).find('.tt h2').text(),
             view: $(this)
-              .find('.animepost .stooltip .metadata span:last-of-type')
+              .find('.typez .metadata span:last-of-type')
               .text()
               .replace(' Dilihat', ''),
-            image: $(this).find('.animepost .animposx img').attr('src'),
-            sinopsis: $(this).find('.animepost .stooltip .ttls').text().trim(),
+            image: $(this).find('.animepost .img(data-src) .thumb-blog').attr('src'),
+            sinopsis: $(this).find('.infox .entry-content[itemprop="description"] .stooltip .ttls').text().trim(),
             status: $(this)
-              .find('.animepost .animposx a .data .type')
+              .find('.animepost .animposx a .data .typez')
               .text()
               .trim(),
-            link: $(this).find('.animepost .animposx a').attr('href'),
+            link: $(this).find('.animepost .bsx .animposx a').attr('href'),
             linkId: $(this)
-              .find('.animepost .animposx a')
+              .find('.animepost .animposx a .bsx')
               .attr('href')
-              .replace('https://samehadaku.vip/anime/', '')
+              .replace('https://samehadaku.li/anime/', '')
               .replace('/', ''),
           }
         })
@@ -192,24 +197,24 @@ class MainController {
   }
 
   blogcategory({ params: { category } }, req) {
-    const page = `https://samehadaku.vip/blog-category/${category}`
+    const page = `https://samehadaku.li/blog-category/${category}`
 
     scraperjs.StaticScraper.create(page).scrape(($) => {
       const data = {}
       data.category = $('h1.page-title').map(function () {
         return $(this).text().replace('Blog Category: ', '')
       })[0]
-      data.results = $('.box-blog')
+      data.results = $('listupd article .postbody article')
         .map(function () {
           return {
             title: $(this).find('h2 a').text(),
             sub: $(this).find('.exp p').text(),
             date: $(this).find('.auth i').text(),
-            link: $(this).find('.img a').attr('href'),
+            link: $(this).find('.h2 a').attr('href'),
             linkId: $(this)
-              .find('.img a')
+              .find('.h2 a')
               .attr('href')
-              .replace('https://samehadaku.vip/blog/', '')
+              .replace('https://samehadaku.li/blog/', '')
               .replace('/', '')
               .trim(),
             image: $(this).find('.img a img').attr('src'),
@@ -222,24 +227,24 @@ class MainController {
   }
 
   blogCategoryByPage({ params: { category, page } }, req) {
-    const pager = `https://samehadaku.vip/blog-category/${category}/page/${page}`
+    const pager = `https://samehadaku.li/blog-category/${category}/page/${page}`
 
     scraperjs.StaticScraper.create(pager).scrape(($) => {
       const data = {}
       data.category = $('h1.page-title').map(function () {
         return $(this).text().replace('Blog Category: ', '')
       })[0]
-      data.results = $('.box-blog')
+      data.results = $('.listupd article .postbode article')
         .map(function () {
           return {
             title: $(this).find('h2 a').text(),
             sub: $(this).find('.exp p').text(),
             date: $(this).find('.auth i').text(),
-            link: $(this).find('.img a').attr('href'),
+            link: $(this).find('.h2 a').attr('href'),
             linkId: $(this)
-              .find('.img a')
+              .find('.h2 a')
               .attr('href')
-              .replace('https://samehadaku.vip/blog/', '')
+              .replace('https://samehadaku.li/blog/', '')
               .replace('/', '')
               .trim(),
             image: $(this).find('.img a img').attr('src'),
@@ -252,14 +257,14 @@ class MainController {
   }
 
   daftarGenre(_, req) {
-    scraperjs.StaticScraper.create('https://samehadaku.vip/').scrape(($) => {
+    scraperjs.StaticScraper.create('https://samehadaku.li/').scrape(($) => {
       const obj = {}
       obj.daftar_genere = $('.genre > li').map(function () {
         const span = $(this).find('span').text()
         return {
           nama_genre: $(this).text().replace(span, ''),
           link: $(this).find('a').attr('href'),
-          linkid: $(this).find('a').attr('href').replace('https://samehadaku.vip/genre/', ''),
+          linkid: $(this).find('a').attr('href').replace('https://samehadaku.li/genre/', ''),
           total: span,
         }
       }).get()
@@ -268,7 +273,7 @@ class MainController {
   }
 
   anime({ params: { id } }, req) {
-    const page = `https://samehadaku.vip/anime/${id}/`
+    const page = `https://samehadaku.li/anime/${id}/`
     scraperjs.StaticScraper.create(page).scrape(async ($) => {
       const data = {}
 
@@ -540,17 +545,17 @@ class MainController {
           }
         })
         .get()[0]
-      data.list_episode = $('.lstepsiode.listeps ul li')
+      data.list_episode = $('eplister ul li')
         .map(function () {
           return {
-            episode: $(this).find('.epsright .eps a').text(),
-            title: $(this).find('.epsleft .lchx a').text(),
-            date_uploaded: $(this).find('.epsleft .date').text(),
-            link: $(this).find('.epsright .eps a').attr('href'),
+            episode: $(this).find('.epsright .eps a .tt .bsx .eplister ul li .spe span episode').text(),
+            title: $(this).find('.epsleft .lchx a .tt .bsx').text(),
+            date_uploaded: $(this).find('.epsleft .date .typez .bsx').text(),
+            link: $(this).find('.epsright .eps a .tt .bsx .a[href]').attr('href'),
             id: $(this)
-              .find('.epsright .eps a')
+              .find('.epsright .eps a .tt .bsx .a[href]')
               .attr('href')
-              .replace('https://samehadaku.vip/', ''),
+              .replace('https://samehadaku.li/', ''),
           }
         })
         .get()
@@ -559,21 +564,21 @@ class MainController {
         data.list_episode[data.list_episode.length - 1].link,
       ).scrape(async ($) => {
         data.recommend = await Promise.all(
-          $('.animposx')
+          $('.bsx')
             .map(async function () {
               const data = {
-                link: $(this).find('a').attr('href'),
+                link: $(this).find('.a[href]').attr('href'),
                 image: $(this)
-                  .find('a img')
+                  .find('a img .tt .bsx')
                   .attr('src')
                   .replace('quality=80', 'quality=100'),
-                title: $(this).find('a img').attr('title'),
+                title: $(this).find('a img .tt. bsx').attr('title'),
               }
 
               await scraperjs.StaticScraper.create(
                 $(this).find('a').attr('href'),
               ).scrape(($) => {
-                data.genre = $('.genre-info a')
+                data.genre = $('.ul.genre li a')
                   .map(function () {
                     return $(this).text()
                   })
@@ -586,32 +591,34 @@ class MainController {
         )
       })
 
-      await scraperjs.StaticScraper.create('https://samehadaku.vip/').scrape(
+      await scraperjs.StaticScraper.create('https://samehadaku.li/').scrape(
         async ($) => {
           data.latest = await Promise.all(
-            $('.post-show ul li')
-              .slice(0, 5)
+            $('.listupd .bsx')
+              .slice(0, 528)
               .map(async function () {
                 const data = {
-                  title: $(this).find('.dtla .entry-title a').text(),
+                  title: $(this).find('.dtla .entry-title a .bsx .tt').text(),
                   episode: $(this)
-                    .find('.dtla span:first-of-type author')
+                    .find('episodelist ul ui')
                     .text(),
-                  postedBy: $(this)
-                    .find('.dtla span:nth-of-type(2) author')
+                    
+                  studio: $(this)
+                    .find('spe span')
                     .text(),
+                    
                   release_time: $(this)
-                    .find('.dtla span:last-of-type')
-                    .text()
-                    .replace(' Released on: ', ''),
-                  link: $(this).find('.dtla .entry-title a').attr('href'),
-                  image: $(this).find('.thumb a img').attr('src').split('?')[0],
+                    .find('.listupd .bsx .epx')
+                    .text(),
+                    
+                  link: $(this).find('.dtla .entry-title a .tt .bsx').attr('href'),
+                  image: $(this).find('.thumb a img .img (data-src)').attr('src').split('?')[0],
                 }
 
-                await scraperjs.StaticScraper.create(
-                  $(this).find('.dtla .entry-title a').attr('href'),
+                await scraperjs.StaticScraper.create( 
+                  $(this).find('.dtla .entry-title a .tt .bsx').attr('href'),
                 ).scrape(($) => {
-                  data.genre = $('.genre-info a')
+                  data.genre = $('.ul.genre li a .genxed a')
                     .map(function () {
                       return $(this).text()
                     })
@@ -630,37 +637,37 @@ class MainController {
   }
 
   async readanime({ params: { link } }, req) {
-    const page = `https://samehadaku.vip/${link}/`
+    const page = `https://samehadaku.li/${link}/`
 
     scraperjs.StaticScraper.create(page).scrape(async ($) => {
       const data = {}
-      data.title = $('h1.entry-title')
+      data.title = $('h1.entry-title .tt .bsx')
         .map(function () {
           return $(this).text()
         })
         .get()[0]
-      data.eps = $('span[itemprop=episodeNumber]')
+      data.eps = $('spe span')
         .map(function () {
-          return $(this).text()
+          return $(this).text().replace('Episodes: ', '').split(' - ')[0]
         })
         .get()[0]
-      data.uploader = $('span.year')
+      data.uploader = $('spe span')
         .map(function () {
-          return $(this).text().replace('Diposting oleh ', '').split(' - ')[0]
+          return $(this).text().replace('studio: ', '').split(' - ')[0]
         })
         .get()[0]
-      data.date_uploaded = $('span.year')
+      data.date_uploaded = $('spe span')
         .map(function () {
-          return $(this).text().replace('Diposting oleh ', '').split(' - ')[1]
+          return $(this).text().replace('Released: ', '').split(' - ')[1]
         })
         .get()[0]
       data.detail_anime = {
-        title: $('.infoanime .infox h2.entry-title')
+        title: $('.infoanime .infox h2.entry-title .tt .bsx')
           .map(function () {
             return $(this).text()
           })
           .get()[0],
-        image: $('.infoanime .thumb img')
+        image: $('.infoanime .thumb img .img (data-src)')
           .map(function () {
             return $(this).attr('src').replace('quality=80', 'quality=100')
           })
@@ -670,7 +677,7 @@ class MainController {
             return $(this).text()
           })
           .get()[0],
-        genres: $('.infoanime .infox .genre-info a')
+        genres: $('.infoanime .infox .genre-info a .ul.genre li a .genxed a')
           .map(function () {
             return $(this).text()
           })
@@ -701,15 +708,15 @@ class MainController {
         })
         .get()
 
-      data.recommend = $('.animposx')
+      data.recommend = $('.bsx')
         .map(function () {
           const data = {
-            link: $(this).find('a').attr('href'),
+            link: $(this).find('a .bsx .a[href]').attr('href'),
             image: $(this)
-              .find('a img')
+              .find('a img .img (data-src)')
               .attr('src')
               .replace('quality=80', 'quality=100'),
-            title: $(this).find('a img').attr('title'),
+            title: $(this).find('a img .tt').attr('title'),
           }
 
           return data
@@ -721,39 +728,39 @@ class MainController {
   }
 
   search({ params: { title } }, req) {
-    const page = `https://samehadaku.vip/?s=${title}`
+    const page = `https://samehadaku.li/?s=${title}`
 
     scraperjs.StaticScraper.create(page).scrape(($) => {
       const data = {}
       data.results = $('.site-main .animpost')
         .map(function () {
           return {
-            title: $(this).find('.animepost .stooltip .title h4').text(),
-            score: $(this).find('.animepost .stooltip .skor').text().trim(),
+            title: $(this).find('.animepost .stooltip .title h4 .bsx .tt').text(),
+            score: $(this).find('.animepost .stooltip .skor .rating strong').text().trim(),
             view: $(this)
               .find('.animepost .stooltip .metadata span:last-of-type')
               .text()
               .replace(' Dilihat', ''),
             image: $(this)
-              .find('.animepost .animposx img')
+              .find('.animepost .animposx img .img (data-src)')
               .attr('src')
               .replace('quality=80', 'quality=100'),
-            sinopsis: $(this).find('.animepost .stooltip .ttls').text().trim(),
+            sinopsis: $(this).find('.animepost .stooltip .ttls .single-info .infox .desc .entry-content[itemprop="description"]').text().trim(),
             genres: $(this)
-              .find('.animepost .stooltip .genres .mta a')
+              .find('.animepost .stooltip .genres .mta a .ul.genre li a .genxed a')
               .map(function () {
                 return $(this).text()
               })
               .get(),
             status: $(this)
-              .find('.animepost .animposx a .data .type')
+              .find('.animepost .animposx a .data .type .typez .epx')
               .text()
               .trim(),
-            link: $(this).find('.animepost .animposx a').attr('href'),
+            link: $(this).find('.animepost .animposx a .bsx .a[href]').attr('href'),
             linkId: $(this)
-              .find('.animepost .animposx a')
+              .find('.animepost .animposx a .bsx .a[href]')
               .attr('href')
-              .replace('https://samehadaku.vip/anime/', '')
+              .replace('https://samehadaku.li/anime/', '')
               .replace('/', ''),
           }
         })
@@ -764,39 +771,39 @@ class MainController {
   }
 
   searchByPage({ params: { title, page } }, req) {
-    const pager = `https://samehadaku.vip/page/${page}/?s=${title}`
+    const pager = `https://samehadaku.li/page/${page}/?s=${title}`
 
     scraperjs.StaticScraper.create(pager).scrape(($) => {
       const data = {}
       data.results = $('.site-main .animpost')
         .map(function () {
           return {
-            title: $(this).find('.animepost .stooltip .title h4').text(),
-            score: $(this).find('.animepost .stooltip .skor').text().trim(),
+            title: $(this).find('.animepost .stooltip .title h4 .bsx .tt').text(),
+            score: $(this).find('.animepost .stooltip .skor .rating strong').text().trim(),
             view: $(this)
               .find('.animepost .stooltip .metadata span:last-of-type')
               .text()
               .replace(' Dilihat', ''),
             image: $(this)
-              .find('.animepost .animposx img')
+              .find('.animepost .animposx img .img (data-src0')
               .attr('src')
               .split('?')[0],
-            sinopsis: $(this).find('.animepost .stooltip .ttls').text().trim(),
+            sinopsis: $(this).find('.animepost .stooltip .ttls .single-info .infox .desc .entry-content[itemprop="description"]').text().trim(),
             genres: $(this)
-              .find('.animepost .stooltip .genres .mta a')
+              .find('.animepost .stooltip .genres .mta a ul.genre li a .genxed a')
               .map(function () {
                 return $(this).text()
               })
               .get(),
             status: $(this)
-              .find('.animepost .animposx a .data .type')
+              .find('.animepost .animposx a .data .type .typez .epx')
               .text()
               .trim(),
-            link: $(this).find('.animepost .animposx a').attr('href'),
+            link: $(this).find('.animepost .animposx a .bsx .a[href]').attr('href'),
             linkId: $(this)
-              .find('.animepost .animposx a')
+              .find('.animepost .animposx a .bsx .a[href]')
               .attr('href')
-              .replace('https://samehadaku.vip/anime/', '')
+              .replace('https://samehadaku.li/anime/', '')
               .replace('/', ''),
           }
         })
@@ -807,13 +814,13 @@ class MainController {
   }
 
   season(_, req) {
-    const page = 'https://samehadaku.vip/season/spring-2020/'
+    const page = 'https://samehadaku.li/season/spring-2020/'
 
     scraperjs.StaticScraper.create(page)
       .scrape(($) => {
         const data = {}
 
-        data.title = $('.widget-title h1.page-title')
+        data.title = $('.widget-title h1.page-title .tt .bsx')
           .map(function () {
             return $(this).text()
           })
@@ -822,35 +829,35 @@ class MainController {
         data.results = $('.relat .animpost')
           .map(function () {
             return {
-              title: $(this).find('.animepost .stooltip .title h4').text(),
-              score: $(this).find('.animepost .stooltip .skor').text().trim(),
+              title: $(this).find('.animepost .stooltip .title h4 .bsx .tt').text(),
+              score: $(this).find('.animepost .stooltip .skor .rating strong').text().trim(),
               view: $(this)
                 .find('.animepost .stooltip .metadata span:last-of-type')
                 .text()
                 .replace(' Dilihat', ''),
               image: $(this)
-                .find('.animepost .animposx img')
+                .find('.animepost .animposx img .img (data-src)')
                 .attr('src')
                 .split('?')[0],
               sinopsis: $(this)
-                .find('.animepost .stooltip .ttls')
+                .find('.animepost .stooltip .ttls .single-info .infox .desc .entry-content[itemprop="description"]')
                 .text()
                 .trim(),
               genres: $(this)
-                .find('.animepost .stooltip .genres .mta a')
+                .find('.animepost .stooltip .genres .mta a ul.genre li a .genxed a')
                 .map(function () {
                   return $(this).text()
                 })
                 .get(),
               status: $(this)
-                .find('.animepost .animposx a .data .type')
+                .find('.animepost .animposx a .data .type .typez .epx')
                 .text()
                 .trim(),
-              link: $(this).find('.animepost .animposx a').attr('href'),
+              link: $(this).find('.animepost .animposx a .bsx .a[href]').attr('href'),
               linkId: $(this)
-                .find('.animepost .animposx a')
+                .find('.animepost .animposx a .bsx .a[href]')
                 .attr('href')
-                .replace('https://samehadaku.vip/anime/', '')
+                .replace('https://samehadaku.li/anime/', '')
                 .replace('/', ''),
             }
           })
@@ -859,41 +866,41 @@ class MainController {
         return data
       })
       .then((data) => {
-        const page = 'https://samehadaku.vip/season/spring-2020/page/2/'
+        const page = 'https://samehadaku.li/season/spring-2020/page/2/'
 
         scraperjs.StaticScraper.create(page).scrape(($) => {
           const results = $('.relat .animpost')
             .map(function () {
               return {
-                title: $(this).find('.animepost .stooltip .title h4').text(),
-                score: $(this).find('.animepost .stooltip .skor').text().trim(),
+                title: $(this).find('.animepost .stooltip .title h4 .bsx .tt').text(),
+                score: $(this).find('.animepost .stooltip .skor .rating strong').text().trim(),
                 view: $(this)
                   .find('.animepost .stooltip .metadata span:last-of-type')
                   .text()
                   .replace(' Dilihat', ''),
                 image: $(this)
-                  .find('.animepost .animposx img')
+                  .find('.animepost .animposx img .img (data-src)')
                   .attr('src')
                   .replace('quality=80', 'quality=100'),
                 sinopsis: $(this)
-                  .find('.animepost .stooltip .ttls')
+                  .find('.animepost .stooltip .ttls .single-info .infox .desc .entry-content[itemprop="description"]')
                   .text()
                   .trim(),
                 genres: $(this)
-                  .find('.animepost .stooltip .genres .mta a')
+                  .find('.animepost .stooltip .genres .mta a .ul.genre li a .genxed a')
                   .map(function () {
                     return $(this).text()
                   })
                   .get(),
                 status: $(this)
-                  .find('.animepost .animposx a .data .type')
+                  .find('.animepost .animposx a .data .type .typez .epx')
                   .text()
                   .trim(),
-                link: $(this).find('.animepost .animposx a').attr('href'),
+                link: $(this).find('.animepost .animposx a .bsx .a[href]').attr('href'),
                 linkId: $(this)
-                  .find('.animepost .animposx a')
+                  .find('.animepost .animposx a .bsx .a[href]')
                   .attr('href')
-                  .replace('https://samehadaku.vip/anime/', '')
+                  .replace('https://samehadaku.li/anime/', '')
                   .replace('/', ''),
               }
             })
@@ -907,7 +914,7 @@ class MainController {
   }
 
   date(_, req) {
-    const page = 'https://samehadaku.vip/jadwal-rilis/'
+    const page = 'https://samehadaku.li/jadwal-rilis/'
 
     scraperjs.StaticScraper.create(page).scrape(($) => {
       const data = {}
@@ -924,28 +931,28 @@ class MainController {
           return {
             day: day[index],
             list: $(this)
-              .find('.animepost')
+              .find('.bsx')
               .map(function () {
                 return {
-                  title: $(this).find('.animposx a .data .title').text().trim(),
+                  title: $(this).find('.animposx a .data .title .bsx .tt').text().trim(),
                   image: $(this)
-                    .find('.animposx a .content-thumb img')
+                    .find('.animposx a .content-thumb img .img (data-src)')
                     .attr('src')
                     .replace('quality=80', 'quality=100'),
                   score: $(this)
-                    .find('.animposx a .content-thumb .score')
+                    .find('.animposx a .content-thumb .score .rating strong')
                     .text()
                     .trim(),
                   genres: $(this)
-                    .find('.animposx a .data .type')
+                    .find('.animposx a .data .type .ul.genre li a .genxed a')
                     .text()
                     .trim()
                     .split(', '),
-                  link: $(this).find('.animposx a').attr('href'),
+                  link: $(this).find('.animposx a .bsx .a[href]').attr('href'),
                   linkId: $(this)
-                    .find('.animposx a')
+                    .find('.animposx a .bsx .a[href]')
                     .attr('href')
-                    .replace('https://samehadaku.vip/anime/', '')
+                    .replace('https://samehadaku.li/anime/', '')
                     .replace('/', ''),
                 }
               })
@@ -959,7 +966,7 @@ class MainController {
   }
 
   listWithoutPage(_, req) {
-    const page = 'https://samehadaku.vip/daftar-anime/'
+    const page = 'https://samehadaku.li/daftar-anime/'
 
     scraperjs.StaticScraper.create(page).scrape(($) => {
       const data = {}
@@ -969,32 +976,32 @@ class MainController {
       data.results = $('.site-main .animpost')
         .map(function () {
           return {
-            title: $(this).find('.animepost .stooltip .title h4').text(),
-            score: $(this).find('.animepost .stooltip .skor').text().trim(),
+            title: $(this).find('.animepost .stooltip .title h4 .bsx .tt').text(),
+            score: $(this).find('.animepost .stooltip .skor .rating strong').text().trim(),
             view: $(this)
               .find('.animepost .stooltip .metadata span:last-of-type')
               .text()
               .replace(' Dilihat', ''),
             image: $(this)
-              .find('.animepost .animposx img')
+              .find('.animepost .animposx img .img (data-src)')
               .attr('src')
               .replace('quality=80', 'quality=100'),
-            sinopsis: $(this).find('.animepost .stooltip .ttls').text().trim(),
+            sinopsis: $(this).find('.animepost .stooltip .ttls .single-info .infox .desc .entry-content[itemprop="description"]').text().trim(),
             genres: $(this)
-              .find('.animepost .stooltip .genres .mta a')
+              .find('.animepost .stooltip .genres .mta a .ul.genre li a .genxed a')
               .map(function () {
                 return $(this).text()
               })
               .get(),
             status: $(this)
-              .find('.animepost .animposx a .data .type')
+              .find('.animepost .animposx a .data .typez .epx')
               .text()
               .trim(),
-            link: $(this).find('.animepost .animposx a').attr('href'),
+            link: $(this).find('.animepost .animposx a .bsx .a[href]').attr('href'),
             linkId: $(this)
-              .find('.animepost .animposx a')
+              .find('.animepost .animposx a .bsx .a[href]')
               .attr('href')
-              .replace('https://samehadaku.vip/anime/', '')
+              .replace('https://samehadaku.li/anime/', '')
               .replace('/', ''),
           }
         })
@@ -1005,7 +1012,7 @@ class MainController {
   }
 
   listWithPage({ params: { page } }, req) {
-    const inPage = `https://samehadaku.vip/daftar-anime/page/${page}/`
+    const inPage = `https://samehadaku.li/daftar-anime/page/${page}/`
 
     scraperjs.StaticScraper.create(inPage).scrape(($) => {
       const data = {}
@@ -1015,32 +1022,32 @@ class MainController {
       data.results = $('.site-main .animpost')
         .map(function () {
           return {
-            title: $(this).find('.animepost .stooltip .title h4').text(),
-            score: $(this).find('.animepost .stooltip .skor').text().trim(),
+            title: $(this).find('.animepost .stooltip .title h4 .bsx .tt').text(),
+            score: $(this).find('.animepost .stooltip .skor .rating strong').text().trim(),
             view: $(this)
               .find('.animepost .stooltip .metadata span:last-of-type')
               .text()
               .replace(' Dilihat', ''),
             image: $(this)
-              .find('.animepost .animposx img')
+              .find('.animepost .animposx img .img (data-src)')
               .attr('src')
               .replace('quality=80', 'quality=100'),
-            sinopsis: $(this).find('.animepost .stooltip .ttls').text().trim(),
+            sinopsis: $(this).find('.entry-content[itemprop="description"]').text().trim(),
             genres: $(this)
-              .find('.animepost .stooltip .genres .mta a')
+              .find('.animepost .stooltip .genres .mta a .ul.genre li a .genxed a')
               .map(function () {
                 return $(this).text()
               })
               .get(),
             status: $(this)
-              .find('.animepost .animposx a .data .type')
+              .find('.animepost .animposx a .data .typez .epx')
               .text()
               .trim(),
-            link: $(this).find('.animepost .animposx a').attr('href'),
+            link: $(this).find('.animepost .animposx a .bsx').attr('href'),
             linkId: $(this)
-              .find('.animepost .animposx a')
+              .find('.animepost .animposx a .bsx')
               .attr('href')
-              .replace('https://samehadaku.vip/anime/', '')
+              .replace('https://samehadaku.li/anime/', '')
               .replace('/', ''),
           }
         })
@@ -1051,7 +1058,7 @@ class MainController {
   }
 
   searchByGenre({ params: { genre } }, req) {
-    const page = `https://samehadaku.vip/genre/${genre}`
+    const page = `https://samehadaku.li/genre/${genre}`
 
     scraperjs.StaticScraper.create(page).scrape(($) => {
       const data = {}
@@ -1061,32 +1068,32 @@ class MainController {
       data.results = $('.site-main .animpost')
         .map(function () {
           return {
-            title: $(this).find('.animepost .stooltip .title h4').text(),
-            score: $(this).find('.animepost .stooltip .skor').text().trim(),
+            title: $(this).find('.animepost .stooltip .title h4 .tt').text(),
+            score: $(this).find('.animepost .stooltip .rating score').text().trim(),
             view: $(this)
               .find('.animepost .stooltip .metadata span:last-of-type')
               .text()
               .replace(' Dilihat', ''),
             image: $(this)
-              .find('.animepost .animposx img')
+              .find('.animepost .animposx img .img (data-src)')
               .attr('src')
               .replace('quality=80', 'quality=100'),
-            sinopsis: $(this).find('.animepost .stooltip .ttls').text().trim(),
+            sinopsis: $(this).find('.single-info .infox .desc .entry-content[itemprop="description"]').text().trim(),
             genres: $(this)
-              .find('.animepost .stooltip .genres .mta a')
+              .find('.bsx .ul.genre li a .genxed a')
               .map(function () {
                 return $(this).text()
               })
               .get(),
             status: $(this)
-              .find('.animepost .animposx a .data .type')
+              .find('.bsx .epx .typez')
               .text()
               .trim(),
             link: $(this).find('.animepost .animposx a').attr('href'),
             linkId: $(this)
-              .find('.animepost .animposx a')
+              .find('.animepost .animposx a .bsx')
               .attr('href')
-              .replace('https://samehadaku.vip/anime/', '')
+              .replace('https://samehadaku.li/anime/', '')
               .replace('/', ''),
           }
         })
